@@ -1,0 +1,40 @@
+{
+  "$schema": "https://deno.land/x/deno/cli/schemas/config-file.v1.json",
+  "name": "tackle",
+  "exports": "./tackle.ts",
+  "compilerOptions": {
+    "strict": true,
+    "lib": [
+      "deno.window"
+    ]
+  },
+  "fmt": {
+    "useTabs": false,
+    "lineWidth": 100,
+    "indentWidth": 2,
+    "singleQuote": true
+  },
+  "lint": {
+    "rules": {
+      "tags": [
+        "recommended"
+      ]
+    }
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.13",
+    "@std/fs": "jsr:@std/fs@^1.0.23",
+    "@std/path": "jsr:@std/path@^1.1.4",
+    "@std/fmt/colors": "jsr:@std/fmt@^1.0.9/colors",
+    "@std/yaml": "jsr:@std/yaml@^1.0.12",
+    "@cliffy/command": "jsr:@cliffy/command@^1.0.0"
+  },
+  "tasks": {
+    "cli": "deno run --allow-read --allow-write --allow-env=HOME,XDG_CONFIG_HOME,TACKLE_FISH_DIR --allow-run=git tackle.ts",
+    "check": "deno check tackle.ts test-tackle.ts tackle_test.ts scripts/test.ts",
+    "test:unit": "deno test tackle_test.ts",
+    "test:integration": "deno test --allow-read --allow-write --allow-run=deno test-tackle.ts",
+    "test": "deno run --allow-read --allow-run=deno scripts/test.ts",
+    "install": "deno install --global --config=./deno.json --allow-read --allow-write --allow-env=HOME,XDG_CONFIG_HOME,TACKLE_FISH_DIR --allow-run=git --name tackle --force tackle.ts"
+  }
+}
