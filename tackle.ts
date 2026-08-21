@@ -20,12 +20,19 @@
  *   tackle <command> [options]
  */
 
-import { parse as parseYaml, stringify as stringifyYaml } from '@std/yaml';
 import { dirname, join } from '@std/path';
 import { ensureDir } from '@std/fs';
 import { Command } from '@cliffy/command';
 import { CompletionsCommand } from '@cliffy/command/completions';
 import { cyan, dim, green, italic, magenta, red, yellow } from '@std/fmt/colors';
+import {
+  isValidRepo,
+  loadManifest as readManifest,
+  type Manifest,
+  saveManifest as writeManifest,
+} from './lib/manifest.ts';
+
+export { isValidRepo, type Manifest, type PluginEntry } from './lib/manifest.ts';
 
 // ============================================================================
 // Configuration
@@ -50,17 +57,6 @@ const ALLOWED_EXTS: Record<PluginDir, string[]> = {
 // Types
 // ============================================================================
 
-export interface PluginEntry {
-  repo: string;
-  sha: string;
-  files: string[]; // paths relative to FISH_BASE
-}
-
-export interface Manifest {
-  updated: string;
-  plugins: PluginEntry[];
-}
-
 interface PluginFile {
   relPath: string; // path relative to FISH_BASE
   sourcePath: string; // absolute path in the extracted clone
@@ -69,10 +65,6 @@ interface PluginFile {
 // ============================================================================
 // Pure helpers (exported for tests)
 // ============================================================================
-
-export function isValidRepo(repo: string): boolean {
-  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
-}
 
 export function shortSha(sha: string): string {
   return sha.slice(0, 7);
@@ -122,45 +114,11 @@ function manifestPath(): string {
 // ============================================================================
 
 async function loadManifest(): Promise<Manifest> {
-  const path = manifestPath();
-  try {
-    const text = await Deno.readTextFile(path);
-    const data = (parseYaml(text) ?? {}) as {
-      updated?: unknown;
-      plugins?: PluginEntry[];
-    };
-    const updated = data.updated instanceof Date
-      ? data.updated.toISOString()
-      : typeof data.updated === 'string'
-      ? data.updated
-      : new Date(0).toISOString();
-    return {
-      updated,
-      plugins: (data.plugins ?? []).map((p) => ({
-        // Coerce to string: YAML can misread digit-only sha or repo values as numbers.
-        repo: String(p.repo),
-        sha: String(p.sha),
-        files: [...p.files].sort(),
-      })),
-    };
-  } catch (err) {
-    if (err instanceof Deno.errors.NotFound) {
-      return { updated: new Date(0).toISOString(), plugins: [] };
-    }
-    throw err;
-  }
+  return await readManifest(manifestPath());
 }
 
 async function saveManifest(m: Manifest): Promise<void> {
-  m.updated = new Date().toISOString();
-  m.plugins.sort((a, b) => a.repo.localeCompare(b.repo));
-  for (const p of m.plugins) p.files.sort();
-  const yaml = stringifyYaml(m as unknown as Record<string, unknown>, {
-    lineWidth: 100,
-  });
-  const path = manifestPath();
-  await ensureDir(dirname(path));
-  await Deno.writeTextFile(path, yaml);
+  await writeManifest(manifestPath(), m);
 }
 
 // ============================================================================
