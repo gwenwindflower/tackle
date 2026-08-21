@@ -18,7 +18,15 @@ if [[ -n "$expected" && "${expected#v}" != "$version" ]]; then
 	problems=1
 fi
 
-cli_version="$(deno task cli --version)"
+cli_stderr="$(mktemp)"
+trap 'rm -f "$cli_stderr"' EXIT
+if ! cli_version="$(deno task cli --version 2>"$cli_stderr")"; then
+	printf 'Could not run tackle --version:\n' >&2
+	while IFS= read -r line; do
+		printf '  %s\n' "$line" >&2
+	done < "$cli_stderr"
+	exit 1
+fi
 if [[ "$cli_version" != "tackle $version" ]]; then
 	printf 'tackle --version returned %q; expected %q.\n' "$cli_version" "tackle $version" >&2
 	problems=1
