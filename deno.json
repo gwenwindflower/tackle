@@ -35,7 +35,7 @@
     "test:unit": "deno test tackle_test.ts",
     "test:manifest": "deno test --allow-read --allow-write manifest_test.ts",
     "test:transaction": "deno test --allow-read --allow-write transaction_test.ts",
-    "test:integration": "deno test --allow-read --allow-write --allow-run=deno test-tackle.ts",
+    "test:integration": "deno test --allow-read --allow-write --allow-env=PATH --allow-run=deno,git test-tackle.ts",
     "test": "deno run --allow-read --allow-run=deno scripts/test.ts",
     "install": "deno install --global --config=./deno.json --allow-read --allow-write --allow-env=HOME,XDG_CONFIG_HOME,TACKLE_FISH_DIR --allow-run=git --name tackle --force tackle.ts"
   }

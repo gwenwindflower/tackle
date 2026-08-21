@@ -19,9 +19,9 @@ dev-R003, dev-R004, dev-R005, dev-R006, dev-R007, dev-R008, dev-R009, dev-R010, 
 
 ### Lifecycle test harness
 
-- [ ] Isolate every integration test fixture and cleanup boundary
-- [ ] Exercise add and sync against local Git repositories
-- [ ] Inject application failures and prove prior state is restored
+- [x] Isolate every integration test fixture and cleanup boundary
+- [x] Exercise add and sync against local Git repositories
+- [x] Inject application failures and prove prior state is restored
 
 ### Development and CI surface
 
