@@ -1,0 +1,61 @@
+[tools]
+deno = "2.9.5"
+git-cliff = "2.13.1"
+pinact = "4.1.0"
+zizmor = "1.29.0"
+
+[tasks.cli]
+description = "Run tackle from the checkout"
+run = "deno task cli"
+
+[tasks.install]
+description = "Install the checkout's Deno-backed command on PATH"
+run = "deno task install"
+
+[tasks.fmt]
+description = "Verify formatting without rewriting files"
+run = "deno fmt --check"
+
+[tasks.lint]
+description = "Lint the TypeScript source and tests"
+run = "deno lint"
+
+[tasks.typecheck]
+description = "Type-check the source, tests, and development scripts"
+run = "deno task check"
+
+[tasks."test:unit"]
+description = "Run pure helper tests"
+run = "deno task test:unit"
+
+[tasks."test:manifest"]
+description = "Run manifest parsing and persistence tests"
+run = "deno task test:manifest"
+
+[tasks."test:transaction"]
+description = "Run file-transaction rollback tests"
+run = "deno task test:transaction"
+
+[tasks."test:integration"]
+description = "Run the CLI lifecycle suite against local Git fixtures"
+run = "deno task test:integration"
+
+[tasks.test]
+description = "Run every test suite"
+alias = "t"
+depends = ["test:unit", "test:manifest", "test:transaction", "test:integration"]
+
+[tasks.check]
+description = "Run every source and behavior check CI runs"
+alias = "c"
+depends = ["fmt", "lint", "typecheck", "test"]
+
+[tasks."ci-audit:zizmor"]
+description = "Audit GitHub Actions workflows for security issues"
+run = "zizmor ."
+deny_write = true
+
+[tasks.ci-audit]
+description = "Run both workflow security and pinning audits"
+alias = "ca"
+depends = ["ci-audit:zizmor", "ci-audit:pinact"]

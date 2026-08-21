@@ -9,6 +9,9 @@
     ]
   },
   "fmt": {
+    "exclude": [
+      "AGENTS.md"
+    ],
     "useTabs": false,
     "lineWidth": 100,
     "indentWidth": 2,

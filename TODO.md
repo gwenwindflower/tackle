@@ -25,9 +25,9 @@ dev-R003, dev-R004, dev-R005, dev-R006, dev-R007, dev-R008, dev-R009, dev-R010, 
 
 ### Development and CI surface
 
-- [ ] Pin project tools and expose described mise tasks
-- [ ] Make the local check task the authority for CI validation
-- [ ] Run secure checks and cross-platform tests in GitHub Actions
+- [x] Pin project tools and expose described mise tasks
+- [x] Make the local check task the authority for CI validation
+- [x] Run secure checks and cross-platform tests in GitHub Actions
 
 ### Public release surface
 
