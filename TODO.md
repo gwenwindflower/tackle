@@ -13,9 +13,9 @@ dev-R003, dev-R004, dev-R005, dev-R006, dev-R007, dev-R008, dev-R009, dev-R010, 
 
 ### Transactional reconciliation
 
-- [ ] Calculate file changes before mutating the fish directory
-- [ ] Apply each plugin operation through a rollback-capable transaction
-- [ ] Report targeted and partial sync failures with accurate output and exit status
+- [x] Calculate file changes before mutating the fish directory
+- [x] Apply each plugin operation through a rollback-capable transaction
+- [x] Report targeted and partial sync failures with accurate output and exit status
 
 ### Lifecycle test harness
 

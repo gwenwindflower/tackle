@@ -140,8 +140,8 @@ Deno.test('sync with empty manifest reports nothing to do', async () => {
 
 Deno.test('sync <unknown-repo> reports not in manifest', async () => {
   const r = await runTackle(['sync', 'nobody/here']);
-  assertEquals(r.code, 0);
-  assert(r.stdout.includes('not in manifest'));
+  assert(r.code !== 0);
+  assert(r.stderr.includes('not in manifest'));
 });
 
 Deno.test('sync alias `update` works', async () => {

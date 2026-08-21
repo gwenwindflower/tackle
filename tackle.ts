@@ -20,17 +20,12 @@
  *   tackle <command> [options]
  */
 
-import { dirname, join } from '@std/path';
-import { ensureDir } from '@std/fs';
+import { join } from '@std/path';
 import { Command } from '@cliffy/command';
 import { CompletionsCommand } from '@cliffy/command/completions';
 import { cyan, dim, green, italic, magenta, red, yellow } from '@std/fmt/colors';
-import {
-  isValidRepo,
-  loadManifest as readManifest,
-  type Manifest,
-  saveManifest as writeManifest,
-} from './lib/manifest.ts';
+import { isValidRepo, loadManifest as readManifest, type Manifest } from './lib/manifest.ts';
+import { applyFileTransaction } from './lib/transaction.ts';
 
 export { isValidRepo, type Manifest, type PluginEntry } from './lib/manifest.ts';
 
@@ -117,10 +112,6 @@ async function loadManifest(): Promise<Manifest> {
   return await readManifest(manifestPath());
 }
 
-async function saveManifest(m: Manifest): Promise<void> {
-  await writeManifest(manifestPath(), m);
-}
-
 // ============================================================================
 // git/GitHub I/O
 // ============================================================================
@@ -193,27 +184,6 @@ async function collectPluginFiles(cloneDir: string): Promise<PluginFile[]> {
     }
   }
   return files;
-}
-
-async function installFiles(files: PluginFile[]): Promise<void> {
-  const base = fishDir();
-  for (const file of files) {
-    const dst = join(base, file.relPath);
-    await ensureDir(dirname(dst));
-    await Deno.copyFile(file.sourcePath, dst);
-  }
-}
-
-async function removeFiles(relPaths: string[]): Promise<void> {
-  const base = fishDir();
-  for (const rel of relPaths) {
-    const abs = join(base, rel);
-    try {
-      await Deno.remove(abs);
-    } catch (err) {
-      if (!(err instanceof Deno.errors.NotFound)) throw err;
-    }
-  }
 }
 
 async function cleanupClone(dir: string): Promise<void> {
@@ -294,9 +264,17 @@ async function addPlugin(repo: string): Promise<boolean> {
       }
       return false;
     }
-    await installFiles(files);
-    manifest.plugins.push({ repo, sha, files: relPaths });
-    await saveManifest(manifest);
+    const nextManifest: Manifest = {
+      ...manifest,
+      plugins: [...manifest.plugins, { repo, sha, files: relPaths }],
+    };
+    await applyFileTransaction({
+      fishDir: fishDir(),
+      manifestPath: manifestPath(),
+      installs: files,
+      removals: [],
+      manifest: nextManifest,
+    });
     const count = `${files.length} file${files.length === 1 ? '' : 's'}`;
     console.log(
       `${green('✅ Added')} ${magenta(repo)} ${dim(`(${count})`)}`,
@@ -323,9 +301,17 @@ async function removePlugin(repo: string): Promise<boolean> {
     return false;
   }
   const plugin = manifest.plugins[idx];
-  await removeFiles(plugin.files);
-  manifest.plugins.splice(idx, 1);
-  await saveManifest(manifest);
+  const nextManifest: Manifest = {
+    ...manifest,
+    plugins: manifest.plugins.filter((entry) => entry.repo !== repo),
+  };
+  await applyFileTransaction({
+    fishDir: fishDir(),
+    manifestPath: manifestPath(),
+    installs: [],
+    removals: plugin.files,
+    manifest: nextManifest,
+  });
   const count = `${plugin.files.length} file${plugin.files.length === 1 ? '' : 's'}`;
   console.log(
     `${green('✅ Removed')} ${magenta(repo)} ${dim(`(${count})`)}`,
@@ -343,21 +329,24 @@ async function removePlugin(repo: string): Promise<boolean> {
 async function syncPlugins(
   opts: { repo?: string; force: boolean },
 ): Promise<boolean> {
-  const manifest = await loadManifest();
+  let manifest = await loadManifest();
   const targets = opts.repo
-    ? manifest.plugins.filter((p) => p.repo === opts.repo)
-    : manifest.plugins;
+    ? manifest.plugins.filter((plugin) => plugin.repo === opts.repo).map((plugin) => plugin.repo)
+    : manifest.plugins.map((plugin) => plugin.repo);
+  if (targets.length === 0 && opts.repo) {
+    console.error(`${red('Error:')} ${magenta(opts.repo)} not in manifest`);
+    return false;
+  }
   if (targets.length === 0) {
-    console.log(
-      yellow(opts.repo ? `${opts.repo} not in manifest` : 'No plugins to sync'),
-    );
+    console.log(yellow('No plugins to sync'));
     return true;
   }
   let updated = 0;
   let skipped = 0;
   let failed = 0;
 
-  for (const plugin of targets) {
+  for (const repo of targets) {
+    const plugin = manifest.plugins.find((entry) => entry.repo === repo)!;
     console.log(`${cyan('Checking')} ${magenta(plugin.repo)}...`);
     let remoteSha: string;
     try {
@@ -410,11 +399,21 @@ async function syncPlugins(
         console.log(
           `   ${yellow(`Removing ${stale.length} stale ${word}`)}`,
         );
-        await removeFiles(stale);
       }
-      await installFiles(files);
-      plugin.sha = remoteSha;
-      plugin.files = newRels;
+      const nextManifest: Manifest = {
+        ...manifest,
+        plugins: manifest.plugins.map((entry) =>
+          entry.repo === plugin.repo ? { ...entry, sha: remoteSha, files: newRels } : entry
+        ),
+      };
+      await applyFileTransaction({
+        fishDir: fishDir(),
+        manifestPath: manifestPath(),
+        installs: files,
+        removals: stale,
+        manifest: nextManifest,
+      });
+      manifest = nextManifest;
       updated++;
     } catch (err) {
       console.error(
@@ -426,14 +425,14 @@ async function syncPlugins(
     }
   }
 
-  await saveManifest(manifest);
   const parts = [
     updated > 0 ? green(`${updated} updated`) : null,
     skipped > 0 ? dim(`${skipped} up to date`) : null,
     failed > 0 ? red(`${failed} failed`) : null,
   ].filter(Boolean);
+  const resultIcon = failed > 0 ? red('❌') : green('✅');
   console.log(
-    parts.length > 0 ? `\n${green('✅')} ${parts.join(', ')}` : `${green('✅')} Nothing to do`,
+    parts.length > 0 ? `\n${resultIcon} ${parts.join(', ')}` : `${resultIcon} Nothing to do`,
   );
   if (updated > 0) {
     console.log(
