@@ -1,2 +1,0 @@
-[aliases]
-ship = "mise run check; and mise run install"

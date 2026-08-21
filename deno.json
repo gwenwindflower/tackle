@@ -1,6 +1,6 @@
 {
   "$schema": "https://deno.land/x/deno/cli/schemas/config-file.v1.json",
-  "name": "tackle",
+  "name": "@supermodel/tackle",
   "version": "0.1.0",
   "exports": "./tackle.ts",
   "compilerOptions": {
