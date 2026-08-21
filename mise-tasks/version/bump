@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Set deno.json to a release version"
+#USAGE arg "[tag]" help="Release tag to apply; defaults to version:next" env="TAG"
+
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+
+tag="${usage_tag:-${1:-}}"
+[[ -n "$tag" ]] || tag="$(mise-tasks/version/next)"
+version="${tag#v}"
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+	printf 'Release version must be semantic: %s\n' "$tag" >&2
+	exit 2
+fi
+
+deno eval '
+  const path = "deno.json";
+  const config = JSON.parse(await Deno.readTextFile(path));
+  config.version = Deno.args[0];
+  await Deno.writeTextFile(path, `${JSON.stringify(config, null, 2)}\n`);
+' "$version"
+deno fmt deno.json
+mise-tasks/version/check "$tag"

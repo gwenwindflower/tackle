@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#MISE description="Compile one portable release target"
+#USAGE arg "<artifact-target>" help="Artifact suffix, such as darwin-arm64"
+#USAGE arg "<deno-target>" help="Deno target triple"
+
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+
+artifact_target="${usage_artifact_target:-${1:-}}"
+deno_target="${usage_deno_target:-${2:-}}"
+if [[ -z "$artifact_target" || -z "$deno_target" ]]; then
+	printf 'Usage: compile:target <artifact-target> <deno-target>\n' >&2
+	exit 2
+fi
+
+mkdir -p bin
+deno compile \
+	--frozen \
+	--target "$deno_target" \
+	--output "bin/tackle-$artifact_target" \
+	--allow-read \
+	--allow-write \
+	--allow-env=HOME,XDG_CONFIG_HOME,TACKLE_FISH_DIR \
+	--allow-run=git \
+	tackle.ts

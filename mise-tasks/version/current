@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Print the project version from deno.json, the source of truth"
+#MISE quiet=true
+
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+
+deno eval 'const config = JSON.parse(await Deno.readTextFile("deno.json")); console.log(config.version);'

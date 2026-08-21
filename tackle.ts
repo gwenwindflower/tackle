@@ -26,6 +26,7 @@ import { CompletionsCommand } from '@cliffy/command/completions';
 import { cyan, dim, green, italic, magenta, red, yellow } from '@std/fmt/colors';
 import { isValidRepo, loadManifest as readManifest, type Manifest } from './lib/manifest.ts';
 import { applyFileTransaction } from './lib/transaction.ts';
+import denoConfig from './deno.json' with { type: 'json' };
 
 export { isValidRepo, type Manifest, type PluginEntry } from './lib/manifest.ts';
 
@@ -448,10 +449,8 @@ async function syncPlugins(
 
 const cli = new Command()
   .name('tackle')
-  .version('0.1.0')
+  .version(denoConfig.version)
   .description('Fish plugin manager')
-  .meta('Author', 'winnie [gwenwindflower@gh] + Claude Code')
-  .meta('Fish dir env override', ENV_FISH_DIR)
   .globalComplete('installed-plugin', () => getInstalledRepos());
 
 // list

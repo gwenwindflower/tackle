@@ -2,6 +2,7 @@ import { assert, assertEquals, assertStringIncludes } from '@std/assert';
 import { ensureDir, exists } from '@std/fs';
 import { dirname, join } from '@std/path';
 import { loadManifest } from './lib/manifest.ts';
+import denoConfig from './deno.json' with { type: 'json' };
 
 interface TestContext {
   root: string;
@@ -136,7 +137,7 @@ Deno.test('help and version describe the CLI', () =>
 
     const version = await runTackle(context, ['--version']);
     assertEquals(version.code, 0);
-    assertStringIncludes(version.stdout, '0.1.0');
+    assertStringIncludes(version.stdout, denoConfig.version);
   }));
 
 Deno.test('list and ls report an empty manifest', () =>
