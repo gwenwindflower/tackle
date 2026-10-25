@@ -70,6 +70,12 @@ fold tackle's results back into that tool's source after each operation.
 [mise](https://mise.jdx.dev) owns the project toolchain and task surface; Deno owns TypeScript
 imports and dependency locking.
 
+Deno stays active in `mise.toml` because it builds and runs the checkout's CLI. Development tools
+use your existing `PATH`; uncomment their entries for missing tools or a project-local version
+before running `mise install`. Keep development opt-ins local to your checkout. CI selects
+`mise.ci.toml` with `MISE_ENV=ci`; keep its tool list and versions aligned with the commented
+entries.
+
 ```bash
 mise trust
 mise install

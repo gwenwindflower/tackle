@@ -9,6 +9,7 @@ small, stateless, and safe around the user's live fish configuration.
 - `README.md` documents user and contributor workflows.
 - `mise tasks` is the command surface. Prefer its tasks over their underlying commands and run
   `mise run check` before committing material changes.
+- Keep only build or run dependencies active in `mise.toml`; development tools stay commented for local opt-in. CI selects `mise.ci.toml` with `MISE_ENV=ci`; keep its development tools and versions aligned.
 
 ## Architecture
 
