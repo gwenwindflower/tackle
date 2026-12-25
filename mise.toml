@@ -1,89 +1,36 @@
 [tools]
-deno = "latest"
-# Build or run dependencies are active,
-# development-only tools are opt-in.
-# Uncomment the ones missing from your PATH,
-# or that you want a project-local version of,
-# then run `mise install`.
-# Keep CI's tool versions in mise.ci.toml aligned.
-#
-# git-cliff = "latest"
-# prek = "latest"
-# shellcheck = "latest"
 # pinact = "latest"
 # zizmor = "latest"
-# rumdl = "latest"
 
 [tasks.cli]
-description = "Run tackle from the checkout"
-run = "deno task cli"
+description = "Run tackle from this checkout"
+run = "cargo run --quiet --locked --"
+
+[tasks.build]
+description = "Build target/release/tackle"
+run = "cargo build --release --locked"
 
 [tasks.install]
-description = "Install the checkout's Deno-backed command on PATH"
-run = "deno task install"
-
-[tasks."compile:darwin-arm64"]
-description = "Compile the macOS Apple Silicon binary"
-run = "./mise-tasks/compile/target darwin-arm64 aarch64-apple-darwin"
-
-[tasks."compile:darwin-amd64"]
-description = "Compile the macOS Intel binary"
-run = "./mise-tasks/compile/target darwin-amd64 x86_64-apple-darwin"
-
-[tasks."compile:linux-arm64"]
-description = "Compile the Linux ARM64 binary"
-run = "./mise-tasks/compile/target linux-arm64 aarch64-unknown-linux-gnu"
-
-[tasks."compile:linux-amd64"]
-description = "Compile the Linux x86_64 binary"
-run = "./mise-tasks/compile/target linux-amd64 x86_64-unknown-linux-gnu"
-
-[tasks."compile:all"]
-description = "Compile every supported release binary"
-depends = [
-  "compile:darwin-arm64",
-  "compile:darwin-amd64",
-  "compile:linux-arm64",
-  "compile:linux-amd64",
-]
+description = "Install the checkout's binary with Cargo"
+run = "cargo +stable install --path . --locked"
 
 [tasks.fmt]
-description = "Verify formatting without rewriting files"
-run = "deno fmt --check"
+description = "Check Rust formatting"
+run = "cargo fmt --all --check"
 
 [tasks.lint]
-description = "Lint the TypeScript source and tests"
-run = "deno lint"
-
-[tasks.typecheck]
-description = "Type-check the source, tests, and development scripts"
-run = "deno task check"
-
-[tasks."test:unit"]
-description = "Run pure helper tests"
-run = "deno task test:unit"
-
-[tasks."test:manifest"]
-description = "Run manifest parsing and persistence tests"
-run = "deno task test:manifest"
-
-[tasks."test:transaction"]
-description = "Run file-transaction rollback tests"
-run = "deno task test:transaction"
-
-[tasks."test:integration"]
-description = "Run the CLI lifecycle suite against local Git fixtures"
-run = "deno task test:integration"
+description = "Lint all Rust targets"
+run = "cargo clippy --locked --all-targets -- -D warnings"
 
 [tasks.test]
-description = "Run every test suite"
+description = "Run unit and offline CLI tests"
 alias = "t"
-depends = ["test:unit", "test:manifest", "test:transaction", "test:integration"]
+run = "cargo test --locked"
 
 [tasks.check]
-description = "Run every source and behavior check CI runs"
+description = "Check formatting, lint and test"
 alias = "c"
-depends = ["fmt", "lint", "typecheck", "version:check", "test"]
+depends = ["fmt", "lint", "test"]
 
 [tasks."ci-audit:zizmor"]
 description = "Audit GitHub Actions workflows for security issues"
@@ -94,21 +41,3 @@ deny_write = true
 description = "Run both workflow security and pinning audits"
 alias = "ca"
 depends = ["ci-audit:zizmor", "ci-audit:pinact"]
-
-[tasks."release:check"]
-description = "Run source checks, workflow audits, and every release compile"
-depends = ["check", "ci-audit", "compile:all"]
-
-[tasks."release:push"]
-description = "Push the release commit to origin/main"
-confirm = "Push the release commit to origin/main?"
-run = "git push origin main"
-
-[tasks."release:verify"]
-description = "Inspect the latest published release and its uploaded assets"
-run = '''
-tag="$(gh release view --json tagName --jq '.tagName')"
-gh release view "$tag"
-gh run list --workflow release-build.yml --limit 5
-gh release view "$tag" --json assets --jq '.assets[].name'
-'''

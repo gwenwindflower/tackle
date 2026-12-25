@@ -1,0 +1,4 @@
+directories:
+  conf.d: ~/.local/share/chezmoi/private_dot_config/fish/exact_conf.d
+  functions: ~/.local/share/chezmoi/private_dot_config/fish/exact_functions
+  completions: ~/.local/share/chezmoi/private_dot_config/fish/exact_completions
