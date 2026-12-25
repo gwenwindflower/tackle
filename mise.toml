@@ -36,7 +36,7 @@ depends = ["fmt", "lint", "test", "version:check"]
 [tasks."ci-audit:zizmor"]
 description = "Audit GitHub Actions workflows for security issues"
 run = "zizmor ."
-deny_write = true
+allow_write = ["~/.cache/zizmor"]
 
 [tasks.ci-audit]
 description = "Run both workflow security and pinning audits"
