@@ -33,8 +33,14 @@ description = "Check formatting, lint and test"
 alias = "c"
 depends = ["fmt", "lint", "test", "version:check"]
 
+# Linux requires allowed directories to exist before the sandbox starts.
+[tasks."ci-audit:prepare-zizmor"]
+hide = true
+run = "mkdir -p ~/.cache/zizmor"
+
 [tasks."ci-audit:zizmor"]
 description = "Audit GitHub Actions workflows for security issues"
+depends = ["ci-audit:prepare-zizmor"]
 run = "zizmor ."
 allow_write = ["~/.cache/zizmor"]
 
