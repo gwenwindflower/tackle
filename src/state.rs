@@ -61,10 +61,7 @@ impl State {
         let mut next = self.manifest.clone();
         next.plugins.retain(|p| p.repo != repo);
         let mut installs = Vec::new();
-        let mut stale = self
-            .plugin(repo)
-            .map(|p| p.files.clone())
-            .unwrap_or_default();
+        let mut stale = self.plugin(repo).map_or_else(Vec::new, |p| p.files.clone());
         if let Some((plugin, root)) = install {
             for file in &plugin.files {
                 for owner in &next.plugins {

@@ -58,9 +58,10 @@ enum Action {
 const COMPLETE: &str = "TACKLE_COMPLETE";
 
 fn installed() -> Vec<CompletionCandidate> {
-    State::load()
-        .map(|state| state.repos().map(CompletionCandidate::new).collect())
-        .unwrap_or_default()
+    let Ok(state) = State::load() else {
+        return Vec::new();
+    };
+    state.repos().map(CompletionCandidate::new).collect()
 }
 
 fn completions(shell: Option<&str>) -> Result<()> {
