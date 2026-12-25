@@ -1,4 +1,5 @@
 [tools]
+# git-cliff = "latest"
 # pinact = "latest"
 # zizmor = "latest"
 
@@ -30,7 +31,7 @@ run = "cargo test --locked"
 [tasks.check]
 description = "Check formatting, lint and test"
 alias = "c"
-depends = ["fmt", "lint", "test"]
+depends = ["fmt", "lint", "test", "version:check"]
 
 [tasks."ci-audit:zizmor"]
 description = "Audit GitHub Actions workflows for security issues"
@@ -41,3 +42,23 @@ deny_write = true
 description = "Run both workflow security and pinning audits"
 alias = "ca"
 depends = ["ci-audit:zizmor", "ci-audit:pinact"]
+
+# Release
+
+[tasks."release:check"]
+description = "The full pre-release gate: every check plus both workflow audits"
+depends = ["check", "ci-audit"]
+
+[tasks."release:push"]
+description = "Push the release commit to origin/main, where GitHub will tag it"
+confirm = "Push the release commit to origin/main?"
+run = "git push origin main"
+
+[tasks."release:verify"]
+description = "Inspect the published release, its build workflow, and its uploaded assets"
+run = '''
+version="$(gh release view --json tagName --jq '.tagName')"
+gh release view "$version"
+gh run list --workflow release-build.yml --limit 5
+gh release view "$version" --json assets --jq '.assets[].name'
+'''

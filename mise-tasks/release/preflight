@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#MISE description="Assert the repository is ready to release, reporting every problem"
+#USAGE arg "[tag]" help="Release tag to check; defaults to version:next" env="TAG"
+
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+
+problems=0
+problem() {
+	printf '  ✗ %s\n' "$1" >&2
+	problems=1
+}
+
+for tool in git cargo rustc git-cliff gh zizmor pinact; do
+	command -v "$tool" >/dev/null 2>&1 || problem "required command is unavailable: $tool"
+done
+gh auth status >/dev/null 2>&1 || problem 'the GitHub CLI is not authenticated'
+if [[ "$problems" -ne 0 ]]; then
+	printf 'Preflight failed: install missing commands (opt into development tools in mise.toml before mise install), then authenticate gh.\n' >&2
+	exit 1
+fi
+
+tag="${usage_tag:-${1:-}}"
+[[ -n "$tag" ]] || tag="$(mise-tasks/version/next)"
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || problem "expected a tag like v0.0.1, got $tag"
+
+owner="$(awk -F'"' '/^owner *=/ { print $2 }' cliff.toml)"
+repo="$(awk -F'"' '/^repo *=/ { print $2 }' cliff.toml)"
+[[ "$(gh repo view --json nameWithOwner --jq .nameWithOwner)" == "$owner/$repo" ]] || problem "verify the repository in cliff.toml and the origin remote"
+
+branch="$(git branch --show-current)"
+[[ "$branch" == main ]] || problem "releases run from main; this is ${branch:-a detached HEAD}"
+[[ -z "$(git status --porcelain)" ]] || problem 'the worktree has uncommitted changes'
+git fetch --quiet origin main --tags || problem 'could not fetch origin/main and its tags'
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || problem 'local main must match origin/main exactly'
+git show-ref --verify --quiet "refs/tags/$tag" && problem "$tag already exists locally"
+
+remote_tag=0
+git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1 || remote_tag=$?
+if [[ "$remote_tag" -eq 0 ]]; then
+	problem "$tag already exists on GitHub"
+elif [[ "$remote_tag" -ne 2 ]]; then
+	problem "could not reach GitHub to check whether $tag is free"
+fi
+
+if [[ "$problems" -ne 0 ]]; then
+	printf 'Preflight failed for %s.\n' "$tag" >&2
+	exit 1
+fi
+printf 'Ready to release %s.\n' "$tag"

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Build the native tackle archive and SHA-256 checksum"
+#USAGE arg "<target>" help="Expected Rust host triple"
+
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+
+target="${usage_target:-${1:?target triple required}}"
+host="$(rustc -vV | awk '/^host:/ { print $2 }')"
+if [[ "$target" != "$host" ]]; then
+	printf 'Cannot package %s on %s. Use a native runner.\n' "$target" "$host" >&2
+	exit 1
+fi
+
+mise run build
+package="tackle-$target-v$(mise-tasks/version/read)"
+stage="$(mktemp -d)"
+trap 'rm -r "$stage"' EXIT
+mkdir -p dist "$stage/$package"
+cp target/release/tackle "$stage/$package/"
+tar -C "$stage" -czf "dist/$package.tgz" "$package"
+(cd dist && shasum -a 256 "$package.tgz" >"$package.tgz.sha256")
+printf 'dist/%s.tgz\n' "$package"

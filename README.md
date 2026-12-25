@@ -88,6 +88,14 @@ plugins:
 
 `mise run check` runs rustfmt, Clippy and the tests. Integration tests run the binary with temporary fish directories and local Git repositories. Use `mise run cli -- list` to run from the checkout and `mise run build` for an optimized binary.
 
+## Release
+
+Run `mise run release:rehearse` on a clean, pushed `main` to check the next tag and preview the notes. Run `mise run release` to bump the Cargo version, run checks and sign the release commit. The task asks for confirmation before pushing and again before publishing the GitHub release.
+
+GitHub Actions builds native archives and SHA-256 checksums for macOS and Linux on ARM64 and x86-64. Use `mise run release:verify` to inspect the run and its assets.
+
+To publish a Homebrew formula, set the repository variable `HOMEBREW_TAP=true` and provide the Actions secret `HOMEBREW_TAP_TOKEN` with contents write access to `supermodellabs/homebrew-tap`.
+
 ## License
 
 [MIT](LICENSE) © Gwyneth Windflower
